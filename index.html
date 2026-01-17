@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Lançamentos | Plataforma Oficial</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+:root{
+  --primary:#6f42c1;
+  --secondary:#0d6efd;
+  --dark:#111;
+  --light:#f5f6fa;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:var(--light)}
+header{
+  background:linear-gradient(135deg,var(--secondary),var(--primary));
+  color:#fff;padding:30px;text-align:center
+}
+.container{max-width:1200px;margin:auto;padding:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:15px}
+.card{
+  background:#fff;border-radius:16px;overflow:hidden;
+  box-shadow:0 10px 25px rgba(0,0,0,.08);
+  transition:.3s
+}
+.card:hover{transform:translateY(-6px)}
+.card img{width:100%;height:180px;object-fit:cover}
+.card .content{padding:15px}
+.badge{display:inline-block;background:#eee;padding:4px 10px;border-radius:20px;font-size:.8rem}
+button,input,textarea,select{
+  width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;margin:6px 0
+}
+button{background:var(--secondary);color:#fff;border:none;font-weight:bold}
+button.alt{background:#6c757d}
+.hidden{display:none}
+footer{text-align:center;padding:20px;color:#777}
+.like{cursor:pointer;color:#e63946;font-weight:bold}
+</style>
+</head>
+<body>
+
+<header>
+<h1>🚀 Plataforma de Lançamentos</h1>
+<p>Empresas divulgam • Público acompanha • Tudo em um só lugar</p>
+</header>
+
+<div class="container">
+
+<section id="auth">
+<h2>Entrar / Criar Conta</h2>
+<input id="email" placeholder="E-mail">
+<input id="password" type="password" placeholder="Senha">
+<button onclick="login()">Entrar</button>
+<button class="alt" onclick="register()">Criar conta</button>
+</section>
+
+<section id="profile" class="hidden">
+<h2>Meu Perfil</h2>
+<input id="name" placeholder="Nome da empresa/criador">
+<input id="photo" placeholder="Foto de perfil (URL)">
+<textarea id="bio" placeholder="Bio"></textarea>
+<label><input type="checkbox" id="premium"> Conta Premium</label>
+<button onclick="saveProfile()">Salvar Perfil</button>
+
+<h3>Novo Lançamento</h3>
+<input id="launchTitle" placeholder="Título">
+<select id="launchCategory">
+<option>Apps</option><option>Games</option><option>Produtos</option><option>Filmes</option>
+</select>
+<input id="launchImage" placeholder="Imagem (URL)">
+<textarea id="launchDesc" placeholder="Descrição"></textarea>
+<button onclick="addLaunch()">Publicar</button>
+<button class="alt" onclick="logout()">Sair</button>
+</section>
+
+<section>
+<h2>🔎 Buscar</h2>
+<input id="search" placeholder="Buscar lançamentos..." oninput="render()">
+</section>
+
+<section>
+<h2>🔥 Lançamentos</h2>
+<div id="catalog" class="grid"></div>
+</section>
+
+</div>
+
+<footer>© 2026 • Plataforma de Lançamentos</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js"></script>
+
+<script>
+const firebaseConfig={
+ apiKey:"SUA_API_KEY",
+ authDomain:"SEU_DOMINIO.firebaseapp.com",
+ projectId:"SEU_PROJECT_ID"
+};
+firebase.initializeApp(firebaseConfig);
+const auth=firebase.auth();
+const db=firebase.firestore();
+let launches=[];
+
+auth.onAuthStateChanged(u=>{
+ authSection.classList.toggle('hidden',!!u);
+ profile.classList.toggle('hidden',!u);
+});
+
+function register(){auth.createUserWithEmailAndPassword(email.value,password.value)}
+function login(){auth.signInWithEmailAndPassword(email.value,password.value)}
+function logout(){auth.signOut()}
+
+function saveProfile(){
+ db.collection('users').doc(auth.currentUser.uid).set({
+  name:name.value,photo:photo.value,bio:bio.value,premium:premium.checked
+ });
+}
+
+function addLaunch(){
+ db.collection('launches').add({
+  title:launchTitle.value,
+  image:launchImage.value,
+  desc:launchDesc.value,
+  category:launchCategory.value,
+  likes:0,
+  created:Date.now()
+ });
+}
+
+db.collection('launches').orderBy('created','desc').onSnapshot(snap=>{
+ launches=[];
+ snap.forEach(d=>launches.push({id:d.id,...d.data()}));
+ render();
+});
+
+function like(id){
+ db.collection('launches').doc(id).update({likes:firebase.firestore.FieldValue.increment(1)})
+}
+
+function render(){
+ catalog.innerHTML='';
+ const q=search.value.toLowerCase();
+ launches.filter(l=>l.title.toLowerCase().includes(q)).forEach(l=>{
+  catalog.innerHTML+=`
+   <div class="card">
+    <img src="${l.image}">
+    <div class="content">
+     <span class="badge">${l.category}</span>
+     <h3>${l.title}</h3>
+     <p>${l.desc}</p>
+     <p class="like" onclick="like('${l.id}')">❤️ ${l.likes}</p>
+    </div>
+   </div>`;
+ });
+}
+</script>
+</body>
+</html>
